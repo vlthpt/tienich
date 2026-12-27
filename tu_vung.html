@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Luyện nghe từ vựng</title>
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--text:#1d2433;--sub:#6b7488;--line:#e3e6ee;--accent:#2563eb;--accent2:#e8f0ff;--danger:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#10131a;--card:#1a1f2b;--text:#e8ebf3;--sub:#9aa3b8;--line:#2a3142;--accent:#6ea0ff;--accent2:#1d2a47;--danger:#ff7a7a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+h1{font-size:18px;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,.filebtn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 12px;min-height:42px}
+button.primary,.filebtn{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.stop{color:var(--danger);border-color:var(--danger)}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+input[type=file]{display:none}
+#status{font-size:13px;color:var(--sub);margin-top:6px}
+details{margin:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+summary{font-weight:600;min-height:32px;display:flex;align-items:center}
+.opt{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:8px}
+.opt label{display:flex;flex-direction:column;font-size:13px;color:var(--sub);gap:4px}
+.opt label.full{grid-column:1/-1}
+.opt input[type=range]{width:100%}
+.opt label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:15px}
+.opt input[type=checkbox]{width:22px;height:22px}
+.section{margin:14px 12px 4px;font-weight:700;color:var(--sub);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+ul{list-style:none;margin:0;padding:0 12px 90px}
+li{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+li.on{background:var(--accent2);border-color:var(--accent)}
+li.playing{outline:2px solid var(--accent)}
+.box{flex:0 0 28px;height:28px;border:2px solid var(--sub);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff}
+li.on .box{background:var(--accent);border-color:var(--accent)}
+.txt{flex:1;min-width:0}
+.w{font-weight:700;font-size:18px}
+.ipa{color:var(--accent);font-size:14px}
+.m{color:var(--sub);font-size:14px}
+.n{color:var(--sub);font-size:12px;margin-right:6px;font-weight:400}
+.spk{flex:0 0 auto;min-width:44px;padding:8px}
+.empty{text-align:center;color:var(--sub);padding:40px 20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎧 Luyện nghe từ vựng</h1>
+  <div class="row">
+    <label class="filebtn">📂 Import .docx<input id="file" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+    <button id="playBtn" class="primary">▶ Nghe từ đã tick</button>
+    <button id="stopBtn" class="stop">■ Dừng</button>
+    <button id="allBtn">Chọn tất cả</button>
+    <button id="noneBtn">Bỏ chọn</button>
+  </div>
+  <div id="status">Chưa import file.</div>
+</header>
+
+<details>
+  <summary>⚙ Tùy chọn đọc</summary>
+  <div class="opt">
+    <label class="chk full"><input type="checkbox" id="auto" checked> Tự đọc ngay khi tick</label>
+    <label class="full">Giọng đọc<select id="voice"></select></label>
+    <label>Tốc độ: <b id="rateV">0.9</b><input type="range" id="rate" min="0.5" max="1.5" step="0.1" value="0.9"></label>
+    <label>Lặp lại mỗi từ<select id="repeat"><option>1</option><option>2</option><option>3</option><option>5</option></select></label>
+    <label>Nghỉ giữa các lần: <b id="gapV">1</b> giây<input type="range" id="gap" min="0" max="5" step="0.5" value="1"></label>
+    <label class="chk"><input type="checkbox" id="showIpa" checked> Hiện phiên âm</label>
+    <label class="chk"><input type="checkbox" id="showMean" checked> Hiện nghĩa</label>
+  </div>
+</details>
+
+<div id="list"><div class="empty">Bấm <b>Import .docx</b> để chọn file bảng từ vựng.<br>Sau đó chạm vào ô vuông ở đầu mỗi từ để tick và nghe.</div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let items = [];           // {stt, word, ipa, meaning, section}
+let checked = new Set();
+let token = 0;            // dùng để hủy lượt đọc
+let voices = [];
+
+/* ------------------------------------------------ đọc file .docx (zip) */
+async function unzipEntry(buf, wanted){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if (eocd < 0) throw new Error("Không phải file .docx hợp lệ");
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  for (let n = 0; n < count; n++){
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true);
+    const csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const lho = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+    if (name === wanted){
+      const lnlen = dv.getUint16(lho + 26, true), lelen = dv.getUint16(lho + 28, true);
+      const start = lho + 30 + lnlen + lelen;
+      const data = u8.subarray(start, start + csize);
+      if (method === 0) return dec.decode(data);
+      if (method === 8){
+        const ds = new DecompressionStream("deflate-raw");
+        const stream = new Blob([data]).stream().pipeThrough(ds);
+        return dec.decode(await new Response(stream).arrayBuffer());
+      }
+      throw new Error("Kiểu nén không hỗ trợ");
+    }
+    p += 46 + nlen + elen + clen;
+  }
+  throw new Error("Không tìm thấy nội dung văn bản trong file");
+}
+
+function parseDocumentXml(xml){
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const kids = (el, name) => Array.from(el.children).filter(c => c.localName === name);
+  const cellText = tc => kids(tc, "p").map(p =>
+      Array.from(p.getElementsByTagNameNS(W, "t")).map(t => t.textContent).join("")
+    ).join(" ").replace(/\s+/g, " ").trim();
+  const out = [];
+  for (const tbl of doc.getElementsByTagNameNS(W, "tbl")){
+    const rows = kids(tbl, "tr").map(tr => kids(tr, "tc").map(cellText));
+    if (!rows.length) continue;
+    const h = rows[0].map(x => x.toLowerCase());
+    const find = fn => { const i = h.findIndex(fn); return i < 0 ? null : i; };
+    const cw = find(x => x.includes("tiếng anh") || x.includes("english") || x.includes("từ vựng"));
+    if (cw === null) continue;
+    const ci = find(x => x.includes("ipa") || x.includes("phiên âm"));
+    const cm = find(x => x.includes("nghĩa") || x.includes("meaning"));
+    const cs = find(x => ["stt","no","no.","#"].includes(x));
+    for (const r of rows.slice(1)){
+      const word = (r[cw] || "").trim();
+      if (!word) continue;
+      out.push({
+        stt: (cs !== null && r[cs]) || String(out.length + 1),
+        word, ipa: ci !== null ? (r[ci] || "") : "", meaning: cm !== null ? (r[cm] || "") : ""
+      });
+    }
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------- giọng đọc */
+function loadVoices(){
+  voices = speechSynthesis.getVoices();
+  const en = voices.filter(v => /^en/i.test(v.lang));
+  const list = en.length ? en : voices;
+  const sel = $("voice"), old = sel.value;
+  sel.innerHTML = "";
+  list.forEach(v => { const o = document.createElement("option"); o.value = v.voiceURI; o.textContent = `${v.name} (${v.lang})`; sel.appendChild(o); });
+  if (old) sel.value = old;
+  if (!list.length){ const o = document.createElement("option"); o.textContent = "Giọng mặc định của máy"; sel.appendChild(o); }
+}
+if ("speechSynthesis" in window){
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+} else {
+  $("status").textContent = "Trình duyệt này không hỗ trợ đọc giọng nói. Hãy dùng Chrome.";
+}
+
+const clean = t => (t.replace(/\(.*?\)/g, " ").replace(/\s+/g, " ").trim() || t);
+
+function speakOne(text){
+  return new Promise(res => {
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voices.find(v => v.voiceURI === $("voice").value);
+    if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+    u.rate = parseFloat($("rate").value);
+    let done = false;
+    const fin = () => { if (!done){ done = true; clearTimeout(guard); res(); } };
+    // phòng trường hợp Android không phát sự kiện onend
+    const guard = setTimeout(fin, 8000 + text.length * 250);
+    u.onend = fin; u.onerror = fin;
+    speechSynthesis.speak(u);
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function speakWords(indexes){
+  stopAll();
+  const my = ++token;
+  const repeat = parseInt($("repeat").value, 10);
+  const gap = parseFloat($("gap").value) * 1000;
+  for (const i of indexes){
+    mark(i, true);
+    for (let k = 0; k < repeat; k++){
+      if (my !== token){ mark(i, false); return; }
+      await speakOne(clean(items[i].word));
+      if (my !== token){ mark(i, false); return; }
+      if (gap) await sleep(gap);
+    }
+    mark(i, false);
+  }
+}
+function stopAll(){ token++; if ("speechSynthesis" in window) speechSynthesis.cancel(); document.querySelectorAll("li.playing").forEach(e => e.classList.remove("playing")); }
+function mark(i, on){ const e = document.querySelector(`li[data-i="${i}"]`); if (e){ e.classList.toggle("playing", on); if (on) e.scrollIntoView({block:"nearest", behavior:"smooth"}); } }
+
+/* ------------------------------------------------------------ giao diện */
+function render(){
+  const box = $("list");
+  if (!items.length){ box.innerHTML = '<div class="empty">Chưa có từ vựng nào.</div>'; return; }
+  const ul = document.createElement("ul");
+  items.forEach((it, i) => {
+    const li = document.createElement("li");
+    li.dataset.i = i;
+    if (checked.has(i)) li.classList.add("on");
+    li.innerHTML = `<div class="box">${checked.has(i) ? "✓" : ""}</div>
+      <div class="txt"><div class="w"><span class="n">${esc(it.stt)}.</span>${esc(it.word)}</div>
+      ${$("showIpa").checked && it.ipa ? `<div class="ipa">${esc(it.ipa)}</div>` : ""}
+      ${$("showMean").checked && it.meaning ? `<div class="m">${esc(it.meaning)}</div>` : ""}</div>
+      <button class="spk" aria-label="Nghe lại">🔊</button>`;
+    li.querySelector(".box").onclick = () => toggle(i);
+    li.querySelector(".txt").onclick = () => toggle(i);
+    li.querySelector(".spk").onclick = e => { e.stopPropagation(); speakWords([i]); };
+    ul.appendChild(li);
+  });
+  box.innerHTML = ""; box.appendChild(ul);
+  updateStatus();
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toggle(i){
+  if (checked.has(i)) checked.delete(i);
+  else { checked.add(i); if ($("auto").checked) speakWords([i]); }
+  const li = document.querySelector(`li[data-i="${i}"]`);
+  li.classList.toggle("on", checked.has(i));
+  li.querySelector(".box").textContent = checked.has(i) ? "✓" : "";
+  updateStatus(); save();
+}
+function updateStatus(){ $("status").textContent = items.length ? `${items.length} từ • đã tick ${checked.size}` : "Chưa import file."; }
+function save(){ try{ localStorage.setItem("vocab", JSON.stringify({items, checked:[...checked]})); }catch(e){} }
+
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try{
+    $("status").textContent = "Đang đọc file...";
+    const xml = await unzipEntry(await f.arrayBuffer(), "word/document.xml");
+    const parsed = parseDocumentXml(xml);
+    if (!parsed.length) throw new Error("Không tìm thấy bảng có cột 'Từ vựng Tiếng Anh'");
+    stopAll(); items = parsed; checked = new Set(); save(); render();
+    $("status").textContent = `${f.name} — ${items.length} từ`;
+  }catch(err){ alert("Lỗi: " + err.message); updateStatus(); }
+  e.target.value = "";
+};
+$("playBtn").onclick = () => {
+  const idx = [...checked].sort((a,b)=>a-b);
+  if (!idx.length) return alert("Hãy tick ít nhất một từ để nghe.");
+  speakWords(idx);
+};
+$("stopBtn").onclick = stopAll;
+$("allBtn").onclick = () => { checked = new Set(items.keys()); render(); save(); };
+$("noneBtn").onclick = () => { checked = new Set(); render(); save(); };
+$("showIpa").onchange = $("showMean").onchange = render;
+$("rate").oninput = () => $("rateV").textContent = $("rate").value;
+$("gap").oninput = () => $("gapV").textContent = $("gap").value;
+
+// khôi phục danh sách lần trước
+try{
+  const s = JSON.parse(localStorage.getItem("vocab") || "null");
+  if (s && s.items && s.items.length){ items = s.items; checked = new Set(s.checked || []); render(); }
+}catch(e){}
+</script>
+</body>
+</html>
