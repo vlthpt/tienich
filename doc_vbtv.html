@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nghe văn bản</title>
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--text:#1d2433;--sub:#6b7488;--line:#e3e6ee;--accent:#2563eb;--accent2:#e8f0ff;--hl:#ffe58a;--hltext:#1d2433;--danger:#dc2626;--fs:17px}
+@media (prefers-color-scheme:dark){:root{--bg:#10131a;--card:#1a1f2b;--text:#e8ebf3;--sub:#9aa3b8;--line:#2a3142;--accent:#6ea0ff;--accent2:#1d2a47;--hl:#7a5f00;--hltext:#fff;--danger:#ff7a7a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 0}
+h1{font-size:18px;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,.filebtn,textarea{font:inherit;color:var(--text)}
+button,select,.filebtn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-height:42px}
+button.primary,.filebtn{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.stop{color:var(--danger);border-color:var(--danger)}
+button.pause{color:var(--accent);border-color:var(--accent);font-weight:600}
+button.pause.primary{color:#fff}
+button:disabled{opacity:.45}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+input[type=file]{display:none}
+#status{font-size:13px;color:var(--sub);margin:6px 0}
+.tabs{display:flex;gap:4px;margin:0 -4px}
+.tab{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 4px;font-weight:600;color:var(--sub);min-height:44px}
+.tab.act{color:var(--accent);border-bottom-color:var(--accent)}
+#warn{display:none;margin:10px 12px;padding:10px 12px;border-radius:10px;background:#fff4e5;color:#7a4b00;font-size:14px}
+details{margin:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+summary{font-weight:600;min-height:32px;display:flex;align-items:center}
+.opt{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:8px}
+.opt label{display:flex;flex-direction:column;font-size:13px;color:var(--sub);gap:4px}
+.opt label.full{grid-column:1/-1}
+.opt input[type=range]{width:100%}
+.opt label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:15px}
+.opt input[type=checkbox]{width:22px;height:22px}
+.panel{display:none;padding:0 12px 90px}
+.panel.act{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.hint{color:var(--sub);font-size:14px;margin:6px 0 10px}
+textarea{width:100%;min-height:260px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:var(--fs);line-height:1.5;resize:vertical}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+li.on{background:var(--accent2);border-color:var(--accent)}
+li.playing{outline:3px solid var(--accent)}
+li.head .t,.para.head{font-weight:700}
+li.tbl .t,.para.tbl{color:var(--sub)}
+.box{flex:0 0 28px;height:28px;border:2px solid var(--sub);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;margin-top:2px}
+li.on .box{background:var(--accent);border-color:var(--accent)}
+.t{flex:1;min-width:0;font-size:var(--fs);line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.btns{display:flex;flex-direction:column;gap:6px}
+.btns button{min-width:44px;min-height:40px;padding:6px}
+.para{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;font-size:var(--fs);line-height:1.7;word-break:break-word}
+.para.playing{border-color:var(--accent)}
+.w{border-radius:4px;padding:2px 0;cursor:pointer}
+.w.cur{background:var(--hl);color:var(--hltext)}
+.empty{text-align:center;color:var(--sub);padding:40px 20px}
+.note{background:var(--accent2);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:14px}
+.speed{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:18px}
+.speed button{min-width:42px;padding:6px 10px;font-weight:700;font-size:18px}
+.speed input{flex:1;min-width:0}
+.speed b{min-width:52px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+.opt .vitem{grid-column:1/-1;display:flex;flex-direction:column;font-size:13px;color:var(--sub);gap:4px}
+.vrow{display:flex;gap:8px}
+.vrow select{flex:1;min-width:0}
+.vrow button{min-width:46px;padding:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔊 Nghe văn bản</h1>
+  <div class="row">
+    <label class="filebtn">📂 Import .docx<input id="file" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+    <button id="pauseBtn" class="pause" disabled>⏸ Tạm dừng</button>
+    <button id="stopBtn" class="stop">■ Dừng</button>
+  </div>
+  <div class="speed">
+    <span>🐢</span><button id="rateDn" aria-label="Chậm hơn">−</button>
+    <input type="range" id="rate" min="0.5" max="3" step="0.1" value="1" aria-label="Tốc độ đọc">
+    <button id="rateUp" aria-label="Nhanh hơn">+</button><b id="rateV">1.0×</b><span>🐇</span>
+  </div>
+  <div id="status">Chưa có văn bản.</div>
+  <div class="tabs">
+    <button class="tab act" data-tab="input">✍ Nhập</button>
+    <button class="tab" data-tab="read">👆 Chạm để đọc</button>
+    <button class="tab" data-tab="tick">☑ Tick đoạn</button>
+  </div>
+</header>
+<div id="warn"></div>
+
+<details>
+  <summary>⚙ Tùy chọn đọc</summary>
+  <div class="opt">
+    <label class="full">Ngôn ngữ giọng<select id="lang"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="all">Tất cả giọng</option></select></label>
+    <div class="vitem">Giọng đọc chính (thân bài)<div class="vrow"><select id="voice"></select><button class="test" data-for="voice" aria-label="Nghe thử">🔈</button></div></div>
+    <div class="vitem">Giọng cho tiêu đề<div class="vrow"><select id="voiceH"></select><button class="test" data-for="voiceH" aria-label="Nghe thử">🔈</button></div></div>
+    <div class="vitem">Giọng cho nội dung bảng<div class="vrow"><select id="voiceT"></select><button class="test" data-for="voiceT" aria-label="Nghe thử">🔈</button></div></div>
+    <label>Nghỉ giữa các đoạn: <b id="gapV">0.5</b> giây<input type="range" id="gap" min="0" max="5" step="0.5" value="0.5"></label>
+    <label>Lặp lại mỗi đoạn<select id="repeat"><option>1</option><option>2</option><option>3</option></select></label>
+    <label>Cỡ chữ: <b id="fsV">17</b><input type="range" id="fs" min="14" max="28" step="1" value="17"></label>
+    <label class="chk full"><input type="checkbox" id="auto" checked> Tự đọc ngay khi tick một đoạn</label>
+    <label class="chk full"><input type="checkbox" id="showTables" checked> Đọc cả nội dung trong bảng (mỗi hàng là một đoạn)</label>
+  </div>
+</details>
+
+<!-- TAB NHẬP -->
+<section id="p-input" class="panel act">
+  <div class="bar">
+    <button id="pasteBtn">📋 Dán từ clipboard</button>
+    <button id="clearBtn">🗑 Xóa</button>
+  </div>
+  <textarea id="ta" placeholder="Dán hoặc gõ văn bản vào đây..."></textarea>
+  <div class="hint">Đặt con trỏ vào vị trí bất kỳ trong ô trên (hoặc bôi đen một đoạn) rồi bấm nút đọc.</div>
+  <div class="bar">
+    <button id="readCursor" class="primary">▶ Đọc từ con trỏ / phần bôi đen</button>
+    <button id="readAll">▶ Đọc từ đầu</button>
+  </div>
+  <div class="bar">
+    <button id="useText">👆 Chuyển sang chế độ chạm để đọc</button>
+  </div>
+</section>
+
+<!-- TAB CHẠM ĐỂ ĐỌC -->
+<section id="p-read" class="panel">
+  <div class="hint">Chạm vào <b>bất kỳ từ nào</b> để bắt đầu đọc từ đó đến hết văn bản. Chạm vào khoảng trống của đoạn để đọc từ đầu đoạn.</div>
+  <div class="bar"><button id="readFromTop" class="primary">▶ Đọc từ đầu</button></div>
+  <div id="reader"><div class="empty">Chưa có văn bản.<br>Nhập văn bản ở tab <b>Nhập</b> hoặc bấm <b>Import .docx</b>.</div></div>
+</section>
+
+<!-- TAB TICK -->
+<section id="p-tick" class="panel">
+  <div class="bar">
+    <button id="playBtn" class="primary">▶ Nghe đoạn đã tick</button>
+    <button id="allBtn">Chọn tất cả</button>
+    <button id="noneBtn">Bỏ chọn</button>
+  </div>
+  <div id="list"><div class="empty">Chưa có văn bản.</div></div>
+</section>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let items = [];            // {id, kind:'p'|'h'|'t', text}
+let checked = new Set();
+let token = 0;
+let voices = [];
+let tab = "input";
+
+/* ------------------------------------------------ đọc file .docx (zip) */
+async function unzipEntry(buf, wanted){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if (eocd < 0) throw new Error("Không phải file .docx hợp lệ");
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  for (let n = 0; n < count; n++){
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true);
+    const csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const lho = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+    if (name === wanted){
+      const lnlen = dv.getUint16(lho + 26, true), lelen = dv.getUint16(lho + 28, true);
+      const start = lho + 30 + lnlen + lelen;
+      const data = u8.subarray(start, start + csize);
+      if (method === 0) return dec.decode(data);
+      if (method === 8){
+        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return dec.decode(await new Response(stream).arrayBuffer());
+      }
+      throw new Error("Kiểu nén không hỗ trợ");
+    }
+    p += 46 + nlen + elen + clen;
+  }
+  throw new Error("Không tìm thấy nội dung văn bản trong file");
+}
+
+const hasContent = s => /[\p{L}\p{N}]/u.test(s);
+
+function parseDocumentXml(xml){
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const kids = (el, name) => Array.from(el.children).filter(c => c.localName === name);
+  const norm = s => s.replace(/[\u00a0\s]+/g, " ").trim();
+  function paraText(p){
+    let s = "";
+    (function walk(n){
+      for (const c of n.children){
+        if (c.localName === "t") s += c.textContent;
+        else if (c.localName === "tab" || c.localName === "br") s += " ";
+        else if (c.localName === "pPr" || c.localName === "rPr") continue;
+        else walk(c);
+      }
+    })(p);
+    return norm(s);
+  }
+  function isHeading(p){
+    const ps = p.getElementsByTagNameNS(W, "pStyle")[0];
+    const v = ps ? (ps.getAttributeNS(W, "val") || ps.getAttribute("w:val") || "") : "";
+    return /^(heading|title|tiêu)/i.test(v);
+  }
+  const out = [];
+  const add = (kind, text) => { if (hasContent(text)) out.push({id: out.length, kind, text}); };
+  function walkBlocks(parent){
+    for (const el of parent.children){
+      const n = el.localName;
+      if (n === "p") add(isHeading(el) ? "h" : "p", paraText(el));
+      else if (n === "tbl"){
+        for (const tr of kids(el, "tr")){
+          const cells = kids(tr, "tc").map(tc => kids(tc, "p").map(paraText).filter(Boolean).join(" "));
+          add("t", cells.filter(Boolean).join(". "));
+        }
+      }
+      else if (n === "sdt"){ const c = kids(el, "sdtContent")[0]; if (c) walkBlocks(c); }
+    }
+  }
+  walkBlocks(doc.getElementsByTagNameNS(W, "body")[0]);
+  return out;
+}
+
+/* ------------------------------------------------------------- giọng đọc */
+const warn = msg => { const w = $("warn"); w.textContent = msg; w.style.display = msg ? "block" : "none"; };
+
+let interrupt = null, activeChunk = false, paused = false, running = false, prevStatus = null;
+let resumeCbs = [];
+let prefs = {};
+try{ prefs = JSON.parse(localStorage.getItem("viPrefs") || "{}"); }catch(e){}
+const VOICE_IDS = ["voice", "voiceH", "voiceT"];
+function savePrefs(){
+  prefs = {rate: $("rate").value, gap: $("gap").value, repeat: $("repeat").value, fs: $("fs").value, lang: $("lang").value};
+  VOICE_IDS.forEach(id => prefs[id] = $(id).value);
+  try{ localStorage.setItem("viPrefs", JSON.stringify(prefs)); }catch(e){}
+}
+function setRate(v, fromUser){
+  v = Math.min(3, Math.max(0.5, Math.round(v * 10) / 10));
+  $("rate").value = v; $("rateV").textContent = v.toFixed(1) + "×";
+  if (fromUser){
+    savePrefs();
+    if (activeChunk && !paused && "speechSynthesis" in window){ interrupt = "rate"; speechSynthesis.cancel(); }  // áp dụng ngay
+  }
+}
+// khôi phục cài đặt đã lưu
+if (prefs.lang) $("lang").value = prefs.lang;
+if (prefs.gap){ $("gap").value = prefs.gap; $("gapV").textContent = prefs.gap; }
+if (prefs.repeat) $("repeat").value = prefs.repeat;
+if (prefs.fs){ $("fs").value = prefs.fs; $("fsV").textContent = prefs.fs; document.documentElement.style.setProperty("--fs", prefs.fs + "px"); }
+setRate(parseFloat(prefs.rate) || 1, false);
+
+function loadVoices(){
+  if (!("speechSynthesis" in window)) return;
+  voices = speechSynthesis.getVoices();
+  const want = $("lang").value;
+  const list = want === "all" ? voices : voices.filter(v => want === "vi"
+      ? (/^vi/i.test(v.lang) || /vietnam/i.test(v.name)) : /^en/i.test(v.lang));
+  VOICE_IDS.forEach(id => {
+    const sel = $(id), old = sel.value || prefs[id] || "";
+    sel.innerHTML = "";
+    if (id !== "voice"){
+      const o = document.createElement("option"); o.value = ""; o.textContent = "(Giống giọng đọc chính)"; sel.appendChild(o);
+    }
+    list.forEach(v => { const o = document.createElement("option"); o.value = v.voiceURI; o.textContent = `${v.name} (${v.lang})`; sel.appendChild(o); });
+    if (!list.length && id === "voice"){ const o = document.createElement("option"); o.textContent = "Giọng mặc định của máy"; sel.appendChild(o); }
+    if (old && [...sel.options].some(o => o.value === old)) sel.value = old;
+  });
+  warn(!list.length && voices.length && want === "vi" ?
+    "Chưa thấy giọng tiếng Việt. Hãy cài gói giọng tiếng Việt cho máy, rồi ĐÓNG HẲN trình duyệt và mở lại. Android: Cài đặt → Quản lý chung → Chuyển văn bản thành giọng nói. Windows: Settings → Time & language → Speech → Add voices." : "");
+}
+if ("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+else warn("Trình duyệt này không hỗ trợ đọc giọng nói. Hãy dùng Chrome hoặc Edge.");
+$("lang").onchange = () => { loadVoices(); savePrefs(); };
+VOICE_IDS.forEach(id => $(id).onchange = savePrefs);
+document.querySelectorAll(".test").forEach(b => b.onclick = () => {
+  if (!("speechSynthesis" in window)) return;
+  stopAll();
+  const v = voices.find(x => x.voiceURI === ($(b.dataset.for).value || $("voice").value));
+  const u = new SpeechSynthesisUtterance(v && !/^vi/i.test(v.lang) ? "Hello, this is a voice preview." : "Xin chào, đây là giọng đọc thử.");
+  if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "vi-VN";
+  u.rate = parseFloat($("rate").value);
+  setTimeout(() => speechSynthesis.speak(u), 60);
+});
+
+// Chia văn bản thành các cụm ngắn, GIỮ vị trí ký tự để tô sáng đúng chỗ
+function chunkify(text, max = 180){
+  const toks = [], re = /\S+/g; let m;
+  while ((m = re.exec(text))) toks.push({s: m.index, e: m.index + m[0].length, t: m[0]});
+  const out = []; let st = null, last = null;
+  const flush = () => {
+    if (st !== null){ out.push({s: toks[st].s, e: toks[last].e, text: text.slice(toks[st].s, toks[last].e)}); st = null; }
+  };
+  for (let i = 0; i < toks.length; i++){
+    if (st === null) st = i;
+    last = i;
+    const len = toks[i].e - toks[st].s, t = toks[i].t;
+    if (/[.!?…;:]["”')\]]*$/.test(t) && len >= 15) flush();
+    else if (/[,，]$/.test(t) && len > 100) flush();
+    else if (len > max) flush();
+  }
+  flush();
+  return out;
+}
+
+function pickVoice(kind){
+  const alt = kind === "h" ? $("voiceH").value : kind === "t" ? $("voiceT").value : "";
+  return voices.find(v => v.voiceURI === (alt || $("voice").value));
+}
+function speakChunk(text, kind){
+  const my = token;
+  return new Promise(res => {
+    activeChunk = true;
+    let from = 0;   // vị trí ký tự đang đọc tới trong cụm (để tiếp tục đúng chỗ)
+    const go = () => {
+      const base = from;
+      const u = new SpeechSynthesisUtterance(text.slice(base));
+      const v = pickVoice(kind);
+      if (v){ u.voice = v; u.lang = v.lang; } else u.lang = $("lang").value === "en" ? "en-US" : "vi-VN";
+      u.rate = parseFloat($("rate").value);
+      u.onboundary = e => { if (e.name === undefined || e.name === "word") from = base + e.charIndex; };
+      let done = false;
+      const fin = () => {
+        if (done) return; done = true; clearTimeout(guard);
+        if (interrupt && my === token){          // tạm dừng hoặc đổi tốc độ: đọc tiếp từ từ đang đọc
+          const why = interrupt; interrupt = null;
+          const wait = why === "pause" ? whenResumed() : sleep(80);
+          wait.then(() => { if (my === token) go(); else { activeChunk = false; res(); } });
+          return;
+        }
+        interrupt = null; activeChunk = false; res();
+      };
+      const guard = setTimeout(fin, 8000 + text.length * 250);   // phòng khi không có onend
+      u.onend = fin; u.onerror = fin;
+      speechSynthesis.speak(u);
+    };
+    go();
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// jobs: [{id (hoặc null), text, offset}] — offset = vị trí text trong đoạn gốc
+const whenResumed = () => paused ? new Promise(r => resumeCbs.push(r)) : Promise.resolve();
+async function run(jobs){
+  stopAll();
+  const my = ++token; interrupt = null; activeChunk = false;
+  running = true; updatePauseBtn();
+  await sleep(60);
+  if (my !== token) return;
+  const repeat = parseInt($("repeat").value, 10);
+  const gap = parseFloat($("gap").value) * 1000;
+  for (const job of jobs){
+    if (job.id !== null) mark(job.id, true);
+    const cs = chunkify(job.text);
+    for (let k = 0; k < repeat; k++){
+      for (const c of cs){
+        await whenResumed();
+        if (my !== token) return;
+        hl(job.id, job.offset + c.s, job.offset + c.e);
+        await speakChunk(c.text, job.kind);
+      }
+      if (my !== token) return;
+      if (gap) await sleep(gap);
+      await whenResumed();
+      if (my !== token) return;
+    }
+    if (job.id !== null) mark(job.id, false);
+  }
+  clearHl();
+  running = false; updatePauseBtn();
+}
+function stopAll(){
+  token++; interrupt = null; paused = false; running = false;
+  resumeCbs.splice(0).forEach(f => f());
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  document.querySelectorAll(".playing").forEach(e => e.classList.remove("playing"));
+  clearHl();
+  if (prevStatus !== null){ $("status").textContent = prevStatus; prevStatus = null; }
+  updatePauseBtn();
+}
+function updatePauseBtn(){
+  const b = $("pauseBtn");
+  b.disabled = !running;
+  b.textContent = paused ? "▶ Tiếp tục" : "⏸ Tạm dừng";
+  b.classList.toggle("primary", paused);
+}
+function togglePause(){
+  if (!running || !("speechSynthesis" in window)) return;
+  if (!paused){
+    paused = true;
+    if (activeChunk){ interrupt = "pause"; speechSynthesis.cancel(); }
+    prevStatus = $("status").textContent;
+    $("status").textContent = "⏸ Đã tạm dừng — bấm Tiếp tục để đọc tiếp từ chỗ đang dừng.";
+  } else {
+    paused = false;
+    if (prevStatus !== null){ $("status").textContent = prevStatus; prevStatus = null; }
+    resumeCbs.splice(0).forEach(f => f());
+  }
+  updatePauseBtn();
+}
+function clearHl(){ document.querySelectorAll(".w.cur").forEach(e => e.classList.remove("cur")); }
+function mark(id, on){
+  document.querySelectorAll(`[data-id="${id}"]`).forEach(e => {
+    e.classList.toggle("playing", on);
+    if (on && e.tagName === "LI" && tab === "tick") e.scrollIntoView({block:"center", behavior:"smooth"});
+  });
+}
+function hl(id, s, e){
+  clearHl();
+  if (id === null || tab !== "read") return;
+  const para = document.querySelector(`.para[data-id="${id}"]`);
+  if (!para) return;
+  let first = null;
+  para.querySelectorAll(".w").forEach(sp => {
+    if (+sp.dataset.s >= s && +sp.dataset.e <= e){ sp.classList.add("cur"); first = first || sp; }
+  });
+  if (first) first.scrollIntoView({block:"center", behavior:"smooth"});
+}
+
+/* ------------------------------------------------------------ giao diện */
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const visible = () => items.filter(it => it.kind !== "t" || $("showTables").checked);
+const fullJob = it => ({id: it.id, text: it.text, offset: 0, kind: it.kind});
+
+function setTab(t){
+  tab = t;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("act", b.dataset.tab === t));
+  ["input","read","tick"].forEach(n => $("p-" + n).classList.toggle("act", n === t));
+  if (t === "read") renderReader();
+  if (t === "tick") renderTick();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => { stopAll(); setTab(b.dataset.tab); });
+
+function renderReader(){
+  const box = $("reader"), vis = visible();
+  if (!vis.length){ box.innerHTML = '<div class="empty">Chưa có văn bản.<br>Nhập văn bản ở tab <b>Nhập</b> hoặc bấm <b>Import .docx</b>.</div>'; return; }
+  box.innerHTML = vis.map(it => {
+    let html = "", last = 0, m; const re = /\S+/g;
+    while ((m = re.exec(it.text))){
+      html += esc(it.text.slice(last, m.index)) +
+        `<span class="w" data-s="${m.index}" data-e="${m.index + m[0].length}">${esc(m[0])}</span>`;
+      last = m.index + m[0].length;
+    }
+    html += esc(it.text.slice(last));
+    return `<div class="para ${it.kind === "h" ? "head" : it.kind === "t" ? "tbl" : ""}" data-id="${it.id}">${html}</div>`;
+  }).join("");
+}
+$("reader").addEventListener("click", e => {
+  const para = e.target.closest(".para"); if (!para) return;
+  const id = +para.dataset.id, w = e.target.closest(".w");
+  startFrom(id, w ? +w.dataset.s : 0);
+});
+function startFrom(id, s){
+  const jobs = [{id, text: items[id].text.slice(s), offset: s, kind: items[id].kind}];
+  visible().filter(x => x.id > id).forEach(x => jobs.push(fullJob(x)));
+  run(jobs);
+}
+
+function renderTick(){
+  const box = $("list"), vis = visible();
+  if (!vis.length){ box.innerHTML = '<div class="empty">Chưa có văn bản.</div>'; return; }
+  const ul = document.createElement("ul");
+  vis.forEach(it => {
+    const li = document.createElement("li");
+    li.dataset.id = it.id;
+    li.className = (it.kind === "h" ? "head " : it.kind === "t" ? "tbl " : "") + (checked.has(it.id) ? "on" : "");
+    li.innerHTML = `<div class="box">${checked.has(it.id) ? "✓" : ""}</div>
+      <div class="t">${esc(it.text)}</div>
+      <div class="btns"><button class="one" aria-label="Nghe đoạn này">🔊</button><button class="from" aria-label="Đọc từ đây đến hết">⏭</button></div>`;
+    li.querySelector(".box").onclick = () => toggle(it.id);
+    li.querySelector(".t").onclick = () => toggle(it.id);
+    li.querySelector(".one").onclick = () => run([fullJob(it)]);
+    li.querySelector(".from").onclick = () => run(visible().filter(x => x.id >= it.id).map(fullJob));
+    ul.appendChild(li);
+  });
+  box.innerHTML = ""; box.appendChild(ul);
+}
+function toggle(id){
+  if (checked.has(id)) checked.delete(id);
+  else { checked.add(id); if ($("auto").checked) run([fullJob(items[id])]); }
+  const li = document.querySelector(`li[data-id="${id}"]`);
+  li.classList.toggle("on", checked.has(id));
+  li.querySelector(".box").textContent = checked.has(id) ? "✓" : "";
+  updateStatus(); save();
+}
+function updateStatus(){
+  const n = visible().length;
+  $("status").textContent = n ? `${n} đoạn • đã tick ${[...checked].filter(i => visible().some(v => v.id === i)).length}` : "Chưa có văn bản.";
+}
+function save(){
+  try{ localStorage.setItem("viTextV2", JSON.stringify({items, checked:[...checked], ta: $("ta").value})); }catch(e){}
+}
+function setItems(arr){
+  stopAll(); items = arr; checked = new Set(); updateStatus(); save();
+}
+
+/* ----------------------------------------------------------- sự kiện */
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try{
+    $("status").textContent = "Đang đọc file...";
+    const xml = await unzipEntry(await f.arrayBuffer(), "word/document.xml");
+    const parsed = parseDocumentXml(xml);
+    if (!parsed.length) throw new Error("File không có nội dung văn bản");
+    setItems(parsed);
+    $("status").textContent = `${f.name} — ${visible().length} đoạn`;
+    setTab("read");
+  }catch(err){ alert("Lỗi: " + err.message); updateStatus(); }
+  e.target.value = "";
+};
+$("stopBtn").onclick = stopAll;
+$("pauseBtn").onclick = togglePause;
+document.addEventListener("keydown", e => {   // phím Space: tạm dừng / tiếp tục (khi không đang gõ chữ)
+  if (e.code === "Space" && running && !/^(TEXTAREA|INPUT|SELECT|BUTTON)$/.test(e.target.tagName)){ e.preventDefault(); togglePause(); }
+});
+
+$("pasteBtn").onclick = async () => {
+  try{
+    const t = await navigator.clipboard.readText();
+    if (!t) return alert("Clipboard đang trống.");
+    $("ta").value = t; save();
+  }catch(e){ alert("Trình duyệt không cho đọc clipboard. Hãy nhấn giữ vào ô văn bản rồi chọn Dán (Ctrl+V trên máy tính)."); }
+};
+$("clearBtn").onclick = () => { stopAll(); $("ta").value = ""; save(); };
+$("ta").addEventListener("input", save);
+
+$("readCursor").onclick = () => {
+  const ta = $("ta"), a = ta.selectionStart, b = ta.selectionEnd;
+  const text = b > a ? ta.value.slice(a, b) : ta.value.slice(a);
+  if (!hasContent(text)) return alert("Không có văn bản để đọc từ vị trí này.");
+  run([{id: null, text, offset: 0}]);
+  $("status").textContent = b > a ? "Đang đọc phần bôi đen..." : "Đang đọc từ vị trí con trỏ...";
+};
+$("readAll").onclick = () => {
+  const text = $("ta").value;
+  if (!hasContent(text)) return alert("Hãy nhập hoặc dán văn bản trước.");
+  run([{id: null, text, offset: 0}]);
+};
+$("useText").onclick = () => {
+  const paras = $("ta").value.split(/\r?\n+/).map(s => s.replace(/\s+/g, " ").trim()).filter(hasContent);
+  if (!paras.length) return alert("Hãy nhập hoặc dán văn bản trước.");
+  setItems(paras.map((text, id) => ({id, kind: "p", text})));
+  setTab("read");
+};
+
+$("readFromTop").onclick = () => { const v = visible(); if (v.length) run(v.map(fullJob)); };
+$("playBtn").onclick = () => {
+  const jobs = visible().filter(x => checked.has(x.id)).map(fullJob);
+  if (!jobs.length) return alert("Hãy tick ít nhất một đoạn để nghe.");
+  run(jobs);
+};
+$("allBtn").onclick = () => { checked = new Set(visible().map(x => x.id)); renderTick(); updateStatus(); save(); };
+$("noneBtn").onclick = () => { checked = new Set(); renderTick(); updateStatus(); save(); };
+$("showTables").onchange = () => { stopAll(); updateStatus(); if (tab === "read") renderReader(); if (tab === "tick") renderTick(); };
+$("rate").oninput = () => $("rateV").textContent = parseFloat($("rate").value).toFixed(1) + "×";
+$("rate").onchange = () => setRate(parseFloat($("rate").value), true);
+$("rateDn").onclick = () => setRate(parseFloat($("rate").value) - 0.1, true);
+$("rateUp").onclick = () => setRate(parseFloat($("rate").value) + 0.1, true);
+$("gap").oninput = () => $("gapV").textContent = $("gap").value;
+$("gap").onchange = savePrefs; $("repeat").onchange = savePrefs;
+$("fs").oninput = () => { $("fsV").textContent = $("fs").value; document.documentElement.style.setProperty("--fs", $("fs").value + "px"); };
+$("fs").onchange = savePrefs;
+
+try{
+  const s = JSON.parse(localStorage.getItem("viTextV2") || "null");
+  if (s){
+    if (s.ta) $("ta").value = s.ta;
+    if (s.items && s.items.length){ items = s.items; checked = new Set(s.checked || []); updateStatus(); }
+  }
+}catch(e){}
+</script>
+</body>
+</html>
