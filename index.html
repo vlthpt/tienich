@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Danh sách bài tập</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f6fa; --card:#ffffff; --ink:#1b2438; --muted:#5d6b85; --line:#d9e1ec;
+  --blue:#1d4ed8; --blue-soft:#e8effd; --red:#d9363e;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#10151f; --card:#18202e; --ink:#e8edf6; --muted:#9aa8c0; --line:#2a3548; --blue:#7aa2ff; --blue-soft:#1f2c47; --red:#ff7b82}
+}
+*{box-sizing:border-box}
+html{color-scheme:light dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro","Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:40px 18px 60px}
+h1{margin:0 0 6px;font-size:clamp(26px,5vw,34px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.sub{margin:0 0 26px;color:var(--muted)}
+.find{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;margin-bottom:18px}
+.find:focus-visible,a.row:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+a.row{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:10px;color:inherit;text-decoration:none}
+a.row:hover{border-color:var(--blue);border-left-color:var(--blue);background:var(--blue-soft)}
+.t{flex:1;min-width:0}
+.t b{display:block;font-weight:500;font-size:17px}
+.t small{color:var(--muted)}
+.go{font-weight:700;color:var(--blue);white-space:nowrap}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1 id="tieude">Bài tập Vật lí THPT trực tuyến</h1>
+  <p class="sub" id="mota">Chọn một bài bên dưới để bắt đầu làm.</p>
+ <input class="find" id="tim" type="search" placeholder="Tìm bài tập" aria-label="Tìm bài tập" autocomplete="off">
+  <ul id="ds"></ul>
+  
+</main>
+
+<script>
+/* ============================================================
+   CÁCH THÊM BÀI MỚI
+   1. Tải file bài mới (ví dụ bai2.html) lên cùng thư mục với file này.
+   2. Thêm một dòng vào ĐẦU danh sách BAI bên dưới (bài mới nằm trên cùng).
+   3. Lưu và tải lại file index.html lên GitHub (ghi đè file cũ).
+   ============================================================ */
+const TIEU_DE = "Bài tập Vật lí THPT trực tuyến";
+const MO_TA   = "Chọn một bài bên dưới để bắt đầu làm.";
+
+const BAI = [
+    { ten: "Bài tập cuối học kì 1 . 2025", ngay: "19/12/2026", file: "bai1.11.2025.html" },
+  { ten: "Bài tập cuối học kì 1 . 2024", ngay: "19/12/2026", file: "bai2.11.2024.html" },
+  { ten: "Bài tập 1: Sở Hà Tĩnh", ngay: "16/12/2026", file: "baitap1_hatinh.html" },
+  { ten: "Bài tập 2: THPT Yên Lạc - Phú Thọ", ngay: "16/12/2026", file: "baitap2_yenlac.html" },
+  { ten: "Bài tập 3: THPT Nguyễn Khuyến - Hồ Chí Minh", ngay: "16/12/2026", file: "baitap3_nguyenkhuyen.html" },
+ // { ten: "Bài tập 2", ngay: "16/12/2026", file: "baitap2_yenlac.html" },
+  //  { ten: "Bài tập 2", ngay: "16/12/2026", file: "baitap2.html" },
+  //  { ten: "Bài tập 2", ngay: "16/12/2026", file: "baitap2.html" },
+  
+  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
+  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
+  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
+  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
+  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
+  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
+];
+/* ============================================================ */
+
+document.getElementById("tieude").textContent = TIEU_DE;
+document.title = TIEU_DE;
+document.getElementById("mota").textContent = MO_TA;
+
+const ds = document.getElementById("ds");
+const tim = document.getElementById("tim");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const bo = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+
+function ve(){
+  const k = bo(tim.value.trim());
+  const kq = BAI.filter(b => bo(b.ten + " " + b.ngay).includes(k));
+  ds.innerHTML = kq.length
+    ? kq.map(b => `<li><a class="row" href="${esc(b.file)}"><span class="t"><b>${esc(b.ten)}</b><small>Ngày ${esc(b.ngay)}${b.phut ? " – " + esc(b.phut) + " phút" : ""}</small></span><span class="go">Làm bài</span></a></li>`).join("")
+    : `<li class="empty">Không tìm thấy bài tập nào.</li>`;
+}
+tim.addEventListener("input", ve);
+ve();
+</script>
+</body>
+</html>
