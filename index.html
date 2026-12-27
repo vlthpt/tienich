@@ -3,71 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Danh sách bài tập</title>
+<title>Góc học tập</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f3f6fa; --card:#ffffff; --ink:#1b2438; --muted:#5d6b85; --line:#d9e1ec;
-  --blue:#1d4ed8; --blue-soft:#e8effd; --red:#d9363e;
+  --bg:#f3f6fa; --card:#ffffff; --ink:#1b2438; --muted:#5d6b85; --line:#d9e1ec; --focus:#1d4ed8;
+  --c0:#1d4ed8; --c1:#0f8a6a; --c2:#c2410c; --c3:#7c3aed; --c4:#be185d; --c5:#0e7490;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#10151f; --card:#18202e; --ink:#e8edf6; --muted:#9aa8c0; --line:#2a3548; --blue:#7aa2ff; --blue-soft:#1f2c47; --red:#ff7b82}
+  :root{--bg:#10151f; --card:#18202e; --ink:#e8edf6; --muted:#9aa8c0; --line:#2a3548; --focus:#7aa2ff;
+  --c0:#5b8cff; --c1:#2fc59a; --c2:#ff8a50; --c3:#a98bff; --c4:#ff6fa8; --c5:#35c3e0}
 }
 *{box-sizing:border-box}
 html{color-scheme:light dark}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro","Segoe UI",Roboto,Arial,sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:40px 18px 60px}
-h1{margin:0 0 6px;font-size:clamp(26px,5vw,34px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
-.sub{margin:0 0 26px;color:var(--muted)}
-.find{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;margin-bottom:18px}
-.find:focus-visible,a.row:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-a.row{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:10px;color:inherit;text-decoration:none}
-a.row:hover{border-color:var(--blue);border-left-color:var(--blue);background:var(--blue-soft)}
-.t{flex:1;min-width:0}
-.t b{display:block;font-weight:500;font-size:17px}
-.t small{color:var(--muted)}
-.go{font-weight:700;color:var(--blue);white-space:nowrap}
-.empty{padding:26px;text-align:center;color:var(--muted)}
+.wrap{max-width:860px;margin:0 auto;padding:44px 18px 60px}
+h1{margin:0 0 6px;font-size:clamp(28px,6vw,38px);line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.sub{margin:0 0 28px;color:var(--muted)}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+a.card{display:flex;flex-direction:column;gap:12px;height:100%;padding:18px;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:12px;color:inherit;text-decoration:none}
+a.card:hover{border-color:var(--c);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+a.card:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.ic{width:46px;height:46px;border-radius:12px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700}
+@media (prefers-color-scheme:dark){.ic{color:#10151f}}
+.card b{font-size:18px;font-weight:700;line-height:1.3}
+.card p{margin:0;color:var(--muted);font-size:14.5px;flex:1}
+.go{font-weight:700;color:var(--c);font-size:14.5px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
 </style>
 </head>
 <body>
 <main class="wrap">
-  <h1 id="tieude">Bài tập Vật lí THPT trực tuyến</h1>
-  <p class="sub" id="mota">Chọn một bài bên dưới để bắt đầu làm.</p>
- <input class="find" id="tim" type="search" placeholder="Tìm bài tập" aria-label="Tìm bài tập" autocomplete="off">
-  <ul id="ds"></ul>
-  
+  <h1 id="tieude">Góc học tập</h1>
+  <p class="sub" id="mota">Chọn một công cụ để bắt đầu.</p>
+  <ul class="grid" id="ds"></ul>
 </main>
 
 <script>
 /* ============================================================
-   CÁCH THÊM BÀI MỚI
-   1. Tải file bài mới (ví dụ bai2.html) lên cùng thư mục với file này.
-   2. Thêm một dòng vào ĐẦU danh sách BAI bên dưới (bài mới nằm trên cùng).
-   3. Lưu và tải lại file index.html lên GitHub (ghi đè file cũ).
-   ============================================================ */
-const TIEU_DE = "Bài tập Vật lí THPT trực tuyến";
-const MO_TA   = "Chọn một bài bên dưới để bắt đầu làm.";
+   CÁCH THÊM TRANG MỚI
+   1. Tải file HTML của trang đó lên CÙNG thư mục với file này.
+   2. Thêm một dòng vào danh sách TRANG bên dưới.
+   3. Tải lại index.html lên GitHub (ghi đè file cũ).
 
-const BAI = [
-    { ten: "Bài tập cuối học kì 1 . 2025", ngay: "19/12/2026", file: "bai1.11.2025.html" },
-  { ten: "Bài tập cuối học kì 1 . 2024", ngay: "19/12/2026", file: "bai2.11.2024.html" },
-  { ten: "Bài tập 1: Sở Hà Tĩnh", ngay: "16/12/2026", file: "baitap1_hatinh.html" },
-  { ten: "Bài tập 2: THPT Yên Lạc - Phú Thọ", ngay: "16/12/2026", file: "baitap2_yenlac.html" },
-  { ten: "Bài tập 3: THPT Nguyễn Khuyến - Hồ Chí Minh", ngay: "16/12/2026", file: "baitap3_nguyenkhuyen.html" },
- // { ten: "Bài tập 2", ngay: "16/12/2026", file: "baitap2_yenlac.html" },
-  //  { ten: "Bài tập 2", ngay: "16/12/2026", file: "baitap2.html" },
-  //  { ten: "Bài tập 2", ngay: "16/12/2026", file: "baitap2.html" },
-  
-  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
-  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
-  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
-  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
-  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
-  // { ten: "Bài tập 2", ngay: "22/12/2026", phut: 45, file: "bai2.html" },
+   ten : tên hiển thị trên thẻ
+   mota: mô tả ngắn một câu
+   file: tên file HTML (không dấu, đúng chữ hoa chữ thường)
+   bieutuong: một chữ cái, số hoặc emoji hiện trong ô vuông màu
+   ============================================================ */
+const TIEU_DE = "Góc học tập";
+const MO_TA   = "Chọn một công cụ để bắt đầu.";
+
+const TRANG = [
+  { ten: "Nghe đọc văn bản", mota: "Dán văn bản vào và nghe máy đọc thành tiếng.", file: "nghe-doc.html", bieutuong: "🔊" },
+  { ten: "Luyện từ vựng tiếng Anh", mota: "Ôn và ghi nhớ từ vựng tiếng Anh mỗi ngày.", file: "tu-vung.html", bieutuong: "Aa" },
+  // { ten: "Tên trang mới", mota: "Mô tả ngắn.", file: "ten-file.html", bieutuong: "N" },
 ];
 /* ============================================================ */
 
@@ -75,20 +67,10 @@ document.getElementById("tieude").textContent = TIEU_DE;
 document.title = TIEU_DE;
 document.getElementById("mota").textContent = MO_TA;
 
-const ds = document.getElementById("ds");
-const tim = document.getElementById("tim");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const bo = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
-
-function ve(){
-  const k = bo(tim.value.trim());
-  const kq = BAI.filter(b => bo(b.ten + " " + b.ngay).includes(k));
-  ds.innerHTML = kq.length
-    ? kq.map(b => `<li><a class="row" href="${esc(b.file)}"><span class="t"><b>${esc(b.ten)}</b><small>Ngày ${esc(b.ngay)}${b.phut ? " – " + esc(b.phut) + " phút" : ""}</small></span><span class="go">Làm bài</span></a></li>`).join("")
-    : `<li class="empty">Không tìm thấy bài tập nào.</li>`;
-}
-tim.addEventListener("input", ve);
-ve();
+document.getElementById("ds").innerHTML = TRANG.length
+  ? TRANG.map((t, i) => `<li><a class="card" style="--c:var(--c${i % 6})" href="${esc(t.file)}"><span class="ic" aria-hidden="true">${esc(t.bieutuong || t.ten.charAt(0))}</span><b>${esc(t.ten)}</b><p>${esc(t.mota || "")}</p><span class="go">Mở trang →</span></a></li>`).join("")
+  : `<li class="empty">Chưa có trang nào.</li>`;
 </script>
 </body>
 </html>
